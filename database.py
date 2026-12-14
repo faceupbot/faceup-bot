@@ -1,9 +1,14 @@
 import sqlite3
+from contextlib import closing, contextmanager
 from config import DATABASE_PATH
 
 
+@contextmanager
 def get_conn():
-    return sqlite3.connect(DATABASE_PATH)
+    """Відкриває з'єднання, фіксує зміни й закриває його."""
+    with closing(sqlite3.connect(DATABASE_PATH)) as conn:
+        with conn:
+            yield conn
 
 
 def init_db():
