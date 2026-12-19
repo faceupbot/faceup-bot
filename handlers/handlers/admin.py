@@ -1,8 +1,11 @@
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
-from config import ADMIN_ID, PRICE, SERVICES
-from database import get_booking_dict, update_booking_status
+from datetime import timedelta
+
+import schedule
+from config import ADMIN_ID, PRICE, REMINDER_HOURS, SERVICES
+from database import get_booking_dict, mark_reminded, update_booking_status
 from handlers.handlers.common import h, safe_edit
 
 
@@ -36,6 +39,10 @@ async def admin_confirm_handler(update: Update, context: ContextTypes.DEFAULT_TY
     if not booking:
         return
     update_booking_status(booking["id"], "confirmed")
+    if booking.get("start_at"):
+        # Якщо до сеансу менше доби, окреме нагадування не потрібне: підтвердження приходить зараз.
+        if schedule.parse_iso(booking["start_at"]) - schedule.now() <= timedelta(hours=REMINDER_HOURS):
+            mark_reminded(booking["id"])
     service = SERVICES.get(booking["visit_type"], {})
     await context.bot.send_message(
         chat_id=booking["user_id"],

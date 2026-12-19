@@ -8,21 +8,24 @@ from telegram.ext import (
     CallbackQueryHandler,
     CommandHandler,
     ConversationHandler,
-    MessageHandler,
-    filters,
 )
 
 from config import ADMIN_ID, BOT_TOKEN
 from database import init_db
 from handlers.handlers.admin import admin_confirm_handler, admin_decline_handler
 from handlers.handlers.booking import (
-    DATETIME_INPUT,
+    CHOOSE_DAY,
+    CHOOSE_TIME,
+    CONFIRM,
     VISIT_TYPE,
     booking_handler,
     confirm_booking_handler,
-    datetime_input_handler,
+    day_handler,
     stale_confirm_handler,
+    time_handler,
+    visit_type_handler,
 )
+from handlers.handlers.reminders import send_reminders
 from handlers.handlers.faq import faq_answer_handler, faq_handler
 from handlers.handlers.my_bookings import cancel_booking_handler, my_bookings_handler
 from handlers.handlers.start import start_handler
@@ -51,10 +54,15 @@ def build_application() -> Application:
     booking_conv = ConversationHandler(
         entry_points=[CallbackQueryHandler(booking_handler, pattern="^book$")],
         states={
-            VISIT_TYPE: [CallbackQueryHandler(booking_handler, pattern="^visit_")],
-            DATETIME_INPUT: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, datetime_input_handler),
+            VISIT_TYPE: [CallbackQueryHandler(visit_type_handler, pattern="^visit_")],
+            CHOOSE_DAY: [CallbackQueryHandler(day_handler, pattern="^(day_|back_days$)")],
+            CHOOSE_TIME: [
+                CallbackQueryHandler(time_handler, pattern="^slot_"),
+                CallbackQueryHandler(day_handler, pattern="^back_days$"),
+            ],
+            CONFIRM: [
                 CallbackQueryHandler(confirm_booking_handler, pattern="^confirm_booking$"),
+                CallbackQueryHandler(day_handler, pattern="^back_days$"),
             ],
         },
         # Будь-яка кнопка меню чи /start завершує запис, щоб він не «застрягав».
@@ -70,7 +78,10 @@ def build_application() -> Application:
     app.add_handler(CallbackQueryHandler(admin_decline_handler, pattern="^admin_decline_"))
     app.add_handler(CallbackQueryHandler(cancel_booking_handler, pattern="^cancel_booking_"))
     app.add_handler(CallbackQueryHandler(faq_answer_handler, pattern="^faq_"))
+    app.add_handler(CallbackQueryHandler(stale_confirm_handler, pattern="^(day_|slot_|back_days$|visit_)"))
     app.add_error_handler(error_handler)
+    if app.job_queue:
+        app.job_queue.run_repeating(send_reminders, interval=600, first=30, name="reminders")
     return app
 
 
