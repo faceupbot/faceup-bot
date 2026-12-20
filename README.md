@@ -50,7 +50,9 @@ python -m unittest discover -s tests -v
 
 ## Запуск на Railway
 
-1. Увійдіть на railway.com і створіть проєкт з цього репозиторію GitHub (Deploy from GitHub repo).
-2. У розділі Variables додайте `BOT_TOKEN`, `ADMIN_ID`, `ANTHROPIC_API_KEY` і `DATABASE_PATH=/data/faceup.db`.
-3. Додайте до сервісу Volume з шляхом `/data`, щоб записи зберігались між перезапусками.
-4. Railway сам запустить бота командою з файлу `Procfile`.
+1. Увійдіть на railway.com і створіть проєкт: New Project → Deploy from GitHub repo → `faceup-bot`.
+2. У сервісі бота, вкладка Variables: додайте `BOT_TOKEN`, `ADMIN_ID` і (за бажанням) `ANTHROPIC_API_KEY`.
+3. Додайте Volume (правою кнопкою на полотні проєкту або ⌘K → Volume), підключіть його до сервісу бота
+   з шляхом `/data`. Бот сам збереже базу записів на цьому диску.
+4. Якщо Railway не визначив команду запуску сам, у Settings сервісу вкажіть Start Command: `python main.py`.
+5. Після запуску в журналі (Deploy Logs) має бути рядок «Бот запущено».

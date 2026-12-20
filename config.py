@@ -23,7 +23,9 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 # Telegram ID майстра, якому приходять запити на запис.
 ADMIN_ID = int(os.getenv("ADMIN_ID", "507453159"))
-DATABASE_PATH = os.getenv("DATABASE_PATH", "faceup.db")
+# На Railway база лежить на підключеному диску (Volume), щоб записи не зникали.
+_volume = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
+DATABASE_PATH = os.getenv("DATABASE_PATH") or (os.path.join(_volume, "faceup.db") if _volume else "faceup.db")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 
 PRICE = 1000
