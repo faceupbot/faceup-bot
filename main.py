@@ -8,6 +8,9 @@ from telegram.ext import (
     CallbackQueryHandler,
     CommandHandler,
     ConversationHandler,
+    MessageHandler,
+    TypeHandler,
+    filters,
 )
 
 from config import ADMIN_ID, BOT_TOKEN
@@ -35,6 +38,13 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # щоб токен не �
 logger = logging.getLogger(__name__)
 # Попередження про per_message очікуване: меню з кнопками веде одну розмову на користувача.
 warnings.filterwarnings("ignore", message=".*per_message=False.*", category=PTBUserWarning)
+
+
+async def log_update(update: Update, context):
+    """Пише в журнал кожне вхідне оновлення (без тексту), щоб було видно, що бот їх отримує."""
+    kind = next((k for k in ("message", "callback_query", "my_chat_member") if getattr(update, k, None)), "other")
+    user = update.effective_user
+    logger.info("Отримано оновлення %s: %s від Telegram ID %s", update.update_id, kind, user.id if user else "-")
 
 
 async def error_handler(update: object, context):
@@ -70,6 +80,7 @@ def build_application() -> Application:
         allow_reentry=True,
     )
 
+    app.add_handler(TypeHandler(Update, log_update), group=-1)
     app.add_handler(booking_conv)
     for handler in menu_handlers:
         app.add_handler(handler)
@@ -79,6 +90,8 @@ def build_application() -> Application:
     app.add_handler(CallbackQueryHandler(cancel_booking_handler, pattern="^cancel_booking_"))
     app.add_handler(CallbackQueryHandler(faq_answer_handler, pattern="^faq_"))
     app.add_handler(CallbackQueryHandler(stale_confirm_handler, pattern="^(day_|slot_|back_days$|visit_)"))
+    # Будь-який звичайний текст («Запиши мене на масаж») показує головне меню.
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, start_handler))
     app.add_error_handler(error_handler)
     if app.job_queue:
         app.job_queue.run_repeating(send_reminders, interval=600, first=30, name="reminders")

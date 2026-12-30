@@ -244,6 +244,12 @@ class BotFlowTest(unittest.IsolatedAsyncioTestCase):
         await self.press(CLIENT, "start")
         self.assertIn("book", self.tg.buttons(), "кнопка «Головне меню» в записах не працює")
 
+    async def test_plain_text_shows_menu(self):
+        with self.assertLogs(bot_main.logger, level="INFO") as logs:
+            await self.send_text(CLIENT, "Запиши мене на масаж")
+        self.assertIn("book", self.tg.buttons(), "на звичайний текст бот не показав меню")
+        self.assertTrue(any("Отримано оновлення" in line for line in logs.output), "вхідне оновлення не записано в журнал")
+
     async def test_faq_answer(self):
         import handlers.handlers.faq as faq
 
